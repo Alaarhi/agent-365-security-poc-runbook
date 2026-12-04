@@ -59,6 +59,10 @@ Assign the roles for the selected guide using the shared model. Verify each acco
 
 Prepare a non-production account on the selected source platform with at least one test agent, and a platform administrator. Choose one supported platform; you don't need the SDK toolchain for this path.
 
+- For Genie or Salesforce activity tests, verify [Frontier availability](#frontier-opt-in-only-for-selected-preview-features) and select observability explicitly. Both platforms support activity; inventory synchronization alone isn't evidence that activity collection works.
+- For Databricks Genie, prepare a dedicated **Databricks-managed** service principal, OAuth secret, and selected test-agent sharing grants as in [2.4](README.md#24-example-connect-databricks-genie). Activity requires **Can Manage**, which also permits source-side trashing when an administrator removes that agent in Agent 365. Use only approved non-production agents and record this permission tradeoff.
+- For Salesforce, arrange an active test agent, Data 360, a Run As user able to query the tracing data space, and the [source tracing setup](README.md#26-connect-other-supported-platforms) before the test conversation. Allow for first-session processing and a manual sync after activity is available.
+
 Continue with [2.2 Connect a third-party agent platform](README.md#22-connect-a-third-party-agent-platform) and its provider-specific instructions.
 
 ### Agent 365 SDK preparation

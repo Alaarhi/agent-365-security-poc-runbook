@@ -1,7 +1,7 @@
 # Chapter 4 - Tools and MCP server governance
 
 **Pillar:** Govern
-**What it proves:** Every tool an agent can call (plugins, skills, MCP servers, and connectors) is inventoried in one registry, is approved before agents can use it, and can be blocked centrally so that every dependent agent loses access at runtime.
+**What it proves:** Administrators can review registered tools, control plugin-package availability, and approve or block MCP servers through governed Agent 365 and Microsoft 365 admin center pathways. Runtime tests verify the selected route; these controls don't automatically revoke direct access to underlying APIs, services, or credentials.
 
 **Success criteria:** Agree the selected outcomes in [What you proved](#-what-you-proved) before testing.
 
@@ -37,7 +37,7 @@ Use the [shared account and role-assignment model](../README.md#least-privilege-
 | Review and approve MCP server requests and grant tenant-wide consent; block, unblock, or delete MCP servers; manage individual tools | AI Administrator (Global Administrator also meets both requirements) | 4.4, 4.6.4, 4.7.1, 4.7.2, 4.7.5 |
 | Connect a Tools Gateway, grant the one-time tenant-wide consent, and govern discovered servers | Global Administrator | 4.5, 4.7.5 |
 | Provision the Agent 365 Tools service principal (one-time per tenant) | Global Administrator | 4.6.1 |
-| Register a BYO MCP server with the Agent 365 CLI, and use the approved server in a supported client | Developer | 4.6.1, 4.6.2, 4.6.5, 4.7.1, 4.7.2 |
+| Register a BYO MCP server with the Agent 365 CLI, and use the approved server in a supported client | Developer | 4.6.1, 4.6.2, 4.6.5, 4.7.1, 4.7.2, 4.7.5 |
 | Evaluate MCP tool-definition quality with the Agent 365 CLI | Developer (no admin role required) | 4.6.3 |
 | Grant a BYO MCP server's permission to agent identities that are missing it (`a365 develop-mcp grant-agents-access`; needs a CLI version later than 1.1.221) | Global Administrator | 4.9 |
 | Discover plugins and request access in the Copilot channel | Standard test user and second test user (no admin role) | 4.7.3, 4.7.4 |
@@ -83,7 +83,7 @@ Performed by **AI Reader** (view) and **AI Administrator** (actions).
 | Type | Tool category, for example **MCP Server**. |
 | Publisher | Who published the tool, for example Microsoft for first-party tools. |
 
-4. Select a tool to open its overview page. As AI Administrator, you can select **Block** to prevent agents or workflows from using the tool, or **Unblock** to restore access. Don't block tools in this step; blocking is tested in 4.7.2.
+4. Select a tool to open its overview page and review the controls supported for its type. For a supported MCP server, **Block** restricts governed consumption of that server; plugin availability is a separate package-level control (4.3). Connector usage here is visibility-only (4.2.3). Don't block tools in this step; MCP blocking is tested in 4.7.2.
 
 **Check result**
 - Filters narrow the list to the selected status or publisher.
@@ -133,6 +133,8 @@ Performed by **AI Administrator**.
 **Check result**
 - The plugin's **Users** setting shows only the pilot group. The end-user result is validated in 4.7.3.
 
+User scoping applies to the selected package, not separate assignments for every included component. It doesn't change a shared MCP server's registry status or grant or revoke connected-service permissions.
+
 ### 4.3.3 Review plugin access requests
 Performed by **AI Administrator**.
 
@@ -143,7 +145,7 @@ A plugin access request is created when a user selects **Request access** on a r
 4. Select **Approve** to grant access, or **Reject** to deny the request.
 
 **Check result**
-- **Approve** grants the user access to the plugin; **Reject** denies the request.
+- **Approve** grants the user access to the plugin package; **Reject** denies the request. Approval doesn't replace connected-service permissions, consent, or connection setup.
 
 ### 4.3.4 Upload a plugin or skill
 Performed by **AI Administrator**.
@@ -200,7 +202,7 @@ To block:
 2. Select the plugin or skill. The **Overview** pane opens.
 3. Select **Block**, and then confirm by selecting **Block**.
 
-> Caution: Blocking cascades. Blocking a plugin prevents users from accessing the plugin and any agents that depend on it; its associated MCP servers and connectors remain available to other plugins. Blocking an MCP server also blocks dependent plugins and linked connectors. Blocking a plugin package blocks the agents included in it, because they share the same governance controls; unblocking the package restores access to those agents. To see which plugins use an MCP server, select the MCP server in the registry before you block it.
+> **Watch out:** Package governance and MCP governance are separate. Blocking a plugin package blocks that package and its included agents, while shared MCP servers and connectors can remain available to other plugins. Blocking an MCP server stops governed consumption of that component and can affect dependent plugins; effects on linked components depend on the management route. Review dependencies before blocking. Neither action automatically revokes backend credentials or direct access to the underlying service outside the governed route.
 
 **Check result**
 - A blocked plugin or skill can no longer be used by agents. A deleted plugin or skill is removed from the registry.
@@ -210,7 +212,7 @@ To block:
 ## 4.4 Govern MCP servers
 **Documentation:** [Manage plugins, skills, and MCP servers – Review and approve MCP requests](https://learn.microsoft.com/microsoft-365/admin/manage/manage-plugins-skills-mcp-servers#review-and-approve-mcp-requests) · [Grant tenant-wide admin consent to an application](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent) · [Agent 365 tooling servers overview](https://learn.microsoft.com/microsoft-agent-365/tooling-servers-overview)
 
-To approve an MCP server, the reviewer must have access to the **Tools** page and must be able to grant tenant-wide consent. AI Administrator and Global Administrator meet both requirements; use AI Administrator for least privilege. Each MCP server corresponds to a permission on the Agent 365 application, and agents gain access to the server only after consent. A blocked MCP server is blocked for every user and every agent. The ability to allow or disallow tooling and MCP servers in the Microsoft 365 admin center might not be available in your region yet ([Agent 365 tooling servers overview](https://learn.microsoft.com/microsoft-agent-365/tooling-servers-overview)).
+To approve an MCP server, the reviewer must have access to the **Tools** page and must be able to grant tenant-wide consent. AI Administrator and Global Administrator meet both requirements; use AI Administrator for least privilege. Each MCP server corresponds to a permission on the Agent 365 application, and agents gain access through this route only after consent. Blocking a server, including WorkIQ MCP, applies to governed Agent 365 and Microsoft 365 admin center pathways. It doesn't disable direct calls to the underlying endpoint unless separate service or API policies do so. The ability to allow or disallow tooling and MCP servers in the Microsoft 365 admin center might not be available in your region yet ([Agent 365 tooling servers overview](https://learn.microsoft.com/microsoft-agent-365/tooling-servers-overview)).
 
 ### 4.4.1 Review and approve MCP server requests
 Performed by **AI Administrator**.
@@ -233,7 +235,7 @@ Performed by **AI Administrator**.
 4. If one or more plugins use the server, you can also block all linked plugins when you block the server.
 
 **Check result**
-- The server status is **Blocked** (or **Available** after unblocking). Blocking disables all the tools the server exposes.
+- The server status is **Blocked** (or **Available** after unblocking). Blocking disables consumption of all its exposed tools through the governed route. Verify runtime denial in 4.7.2; status alone isn't enforcement evidence.
 
 ### 4.4.3 Enable or disable individual tools (where supported)
 Performed by **AI Administrator**.
@@ -246,7 +248,7 @@ Tool-level granular control is rolling out to tenants and supports only specific
 5. Select **Save** to apply your changes, or **Discard changes** to cancel.
 
 **Check result**
-- The tool's toggle is **Disabled** after you save. The policy applies wherever the tool is used and is enforced at runtime by the Agent 365 Tooling Gateway.
+- The tool's toggle is **Disabled** after you save. The Agent 365 Tooling Gateway enforces the policy for supported tools and experiences using that gateway, not automatically for direct backend calls or every connected product. Validate the selected route in 4.7.5.
 - If the **Tools** tab shows that the server doesn't support tool discovery, use 4.4.2 to block or allow the whole server instead.
 
 ---
@@ -458,7 +460,7 @@ The governance controls that apply to a BYO MCP server are:
 |---|---|
 | Approval or rejection | An administrator approves or rejects each BYO MCP server before it can be used. |
 | Server-level block | An administrator can block an approved server at any time. |
-| Runtime enforcement | Blocked MCP servers can't be invoked at runtime from any client surface. |
+| Runtime enforcement | Blocked MCP servers can't be invoked through supported clients using the governed Agent 365 Tooling Gateway route. Direct endpoint access requires separate backend controls. |
 | Tool-level block | Rolling out for supported MCP servers registered on Agent 365; support for BYO MCP servers is planned for a future release. |
 | Tools snapshot | An administrator can view the tools declared by each MCP server. |
 | Delete | An administrator can delete a registered BYO MCP server that's no longer needed. |
@@ -524,16 +526,17 @@ Performed by **developer** and **AI Administrator**.
 - Before approval and consent, the server is a request on the **Requests (preview)** tab and isn't available to agent-building surfaces.
 - After approval and consent, the server is **Available** in the organizational registry, and the test agent's invocation returns the tool output.
 
-### 4.7.2 Blocking the MCP server stops the dependent agent
+### 4.7.2 Blocking the MCP server stops governed tool invocations
 Performed by **AI Administrator** and **developer**.
-1. In Copilot Studio, confirm that the test agent successfully invokes `ext_PocTest`.
-2. In the Microsoft 365 admin center, block `ext_PocTest` (4.4.2). If any plugins use the server, you can also block all linked plugins.
-3. In Copilot Studio, enter the same prompt in the test agent.
+1. In Copilot Studio, confirm that the test agent invokes `ext_PocTest` selected from the approved registry (4.6.5), not a direct connection to the backend URL. Record the client, tenant, agent, server, tool, governed route, and successful baseline invocation.
+2. In the Microsoft 365 admin center, block only `ext_PocTest` (4.4.2). Record its status and time; don't also block linked plugins in this comparison, because that would change a second control.
+3. In the same governed route, start a new conversation and enter the same prompt. Record the invocation attempt and denial, not just the agent's wording. Where server-side test logs are available, correlate the time and tool; don't treat missing logs alone as proof of enforcement.
 4. Unblock `ext_PocTest`, and then repeat the prompt.
 
 **Expected result**
-- While blocked, the server's status is **Blocked**, and runtime enforcement prevents agents from invoking it.
-- After unblocking, access to the server is restored and the MCP server returns the tool output again.
+- While blocked, the server's status is **Blocked**, and the test tool invocation is denied on the recorded governed route. The agent can still perform unrelated actions; this isn't an agent-wide shutdown.
+- After unblocking, the same governed tool invocation succeeds again.
+- The result proves only the tested route. It doesn't prove that the backend API, direct endpoint connections, or independently held credentials were disabled. If a separate authorized direct-route check is in scope, record its result separately rather than treating it as this control's pass/fail criterion.
 
 ### 4.7.3 Plugin restricted to a group triggers Request access
 Performed by **AI Administrator**, **standard test user** (member of `A365-PoC-Plugin-Pilot`), and **second test user** (not a member).
@@ -558,14 +561,15 @@ Performed by **AI Administrator** and **second test user**.
 - The plugin is still discoverable but displays "This plugin is blocked by your organization's policy."
 
 ### 4.7.5 (Optional) Tool-level control and gateway discovery
-Performed by **Global Administrator** (gateway) and **AI Administrator** (tool-level control).
+Performed by **Global Administrator** (gateway), **AI Administrator** (tool-level control), and **developer** (invocations).
 1. If you connected a gateway (4.5), as Global Administrator, go to **Agents** > **Tools**, filter the list by source, select **AI gateway**, and confirm that the server you noted in 4.5.1 is listed.
 2. Register another MCP server in the gateway, and then refresh the Tools page.
-3. As AI Administrator, for a server whose **Tools** tab lists its tools, disable one tool and select **Save** (4.4.3).
+3. For a server that supports granular controls, have the developer confirm both selected benign tools succeed through the governed route. As AI Administrator, disable one tool on the **Tools** tab and select **Save** (4.4.3).
+4. Through the supported governed client route, attempt the disabled tool and a different enabled tool on the same server. Record both results and the route. If tool-level controls aren't supported for the selected server, record this part as not applicable; don't substitute a disabled-toggle screenshot for an invocation test.
 
 **Expected result**
 - Gateway servers are listed under **AI gateway** without separate per-server consent, and the newly registered server is discovered during a subsequent refresh.
-- The disabled tool's toggle is **Disabled**. The policy applies wherever the tool is used and is enforced at runtime by the Agent 365 Tooling Gateway, while the other enabled tools on the same server remain available.
+- The disabled tool's invocation is denied through the tested gateway route, while the enabled control tool still succeeds. Discovery and a **Disabled** toggle alone don't prove runtime enforcement. Don't infer blocking of direct API calls or unsupported client paths.
 
 ### 4.7.6 MCP invocations are visible in Defender
 Performed by **Security Reader**.
@@ -586,9 +590,11 @@ Performed by **Security Reader**.
 - Screenshot of the `ext_PocTest` request on the **Requests (preview)** tab before approval (4.7.1).
 - Screenshot of `ext_PocTest` with status **Available** in the registry, and of the Microsoft Entra consent prompt (4.7.1).
 - Screenshots of the Copilot Studio test agent: successful invocation, the invocation attempt while the server is blocked with the server's **Blocked** status, and successful invocation after unblocking, with timestamps (4.7.1, 4.7.2).
+- The tested client, tenant, agent, server/tool, connection route, and before/block/after results; identify any direct endpoint access or backend credentials outside that route. Record separately whether linked plugin packages were changed.
 - Screenshots of the plugin available to the standard test user, the plugin blocked by organizational policy with **Request access** for the second test user, and the request on the **Requests** tab with its decision (4.7.3).
 - (Optional) Screenshot of the "This plugin is blocked by your organization's policy." message (4.7.4).
 - (Optional) Screenshot of **Agents** > **Settings** > **Gateways** after connecting the gateway, the registry filtered by source **AI gateway**, and an MCP server's **Tools** tab with a disabled tool (4.7.5).
+- (Optional, tool-level control) Invocation results for the disabled tool and enabled control tool through the same governed route (4.7.5).
 - Advanced hunting query results exported to CSV (4.7.6).
 
 ---
@@ -611,7 +617,9 @@ Performed by **Security Reader**.
 | `evaluate` reports `Failed to read existing checklist` | The checklist file is locked or malformed | Delete the checklist file to force a fresh discovery on the next run. |
 | No servers appear under source **AI gateway** | Discovery not yet complete, or the servers aren't registered in the connected gateway | Refresh the Tools page and allow more time. Only MCP servers registered in the connected gateway are discovered. |
 | **Tools** tab shows that the server doesn't support tool discovery | Individual tools aren't available to manage for this server | Block or allow the whole server (4.4.2). |
-| Blocking a server affected plugins and connectors | Blocking an MCP server also blocks dependent plugins and linked connectors | Select the server to view the plugins that use it before blocking; unblock to restore access. |
+| Blocking a server affects dependent plugins | Multiple packages share the server; linked-component effects depend on the management route | Review server dependencies and any separately blocked packages. Don't assume every connector or product was blocked or that unblocking one object restores all separately restricted objects. |
+| A direct backend call succeeds while the MCP server is blocked | Direct endpoint access is outside the tested Agent 365 governance route | Verify that 4.7.2 uses the approved registry/gateway connection. Govern direct access with separate backend authentication, authorization, network, or API policies; don't report universal blocking. |
+| Plugin availability changed but the MCP server is still Available | Package availability and MCP status are separate controls | Check the package's user/publisher settings and the server's registry status separately; plugin blocking doesn't automatically revoke server access for other consumers. |
 | Allow or block options for tooling and MCP servers aren't available | The capability might not be available in your region yet | See [Agent 365 tooling servers overview](https://learn.microsoft.com/microsoft-agent-365/tooling-servers-overview). |
 
 ---
@@ -620,10 +628,11 @@ Performed by **Security Reader**.
 
 - [ ] The Tools registry in the Microsoft 365 admin center lists plugins, skills, MCP servers, and connectors with their status, type, and publisher.
 - [ ] A test bring-your-own (BYO) MCP server registered with the Agent 365 CLI appears as a request on the **Requests (preview)** tab, and is listed as **Available** in the registry only after an administrator approves it and grants consent.
-- [ ] After the test MCP server is blocked, a test agent in Copilot Studio can no longer invoke it; after it is unblocked, the agent can invoke it again.
+- [ ] After the test MCP server is blocked, its invocation through the recorded governed Copilot Studio route is denied; after unblocking, that invocation succeeds. Direct backend access and credentials aren't claimed as revoked.
 - [ ] A plugin scoped to a pilot group is available to the group member, appears to a non-member as blocked by organizational policy with **Request access**, and the request appears on the **Requests** tab for approval or rejection.
 - [ ] Microsoft Defender advanced hunting returns tool-invocation records for the test MCP server.
 - [ ] (Optional) MCP servers registered in a connected Azure API Management, Azure AI Gateway, or LiteLLM gateway appear in the registry under the **AI gateway** source without per-server registration.
+- [ ] (Optional, supported tool-level control) The disabled tool is denied and an enabled control tool succeeds through the same governed gateway route.
 
 ---
 
