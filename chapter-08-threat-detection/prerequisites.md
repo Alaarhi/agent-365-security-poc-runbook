@@ -51,9 +51,7 @@ Assign the [setup permissions](#setup-permissions) and the [test permissions](RE
 
 | Task | Least-privilege role |
 |---|---|
-| Enable Security for AI, connect Microsoft 365 and Copilot Studio, manage protection rules, and configure prompt evidence | Security Administrator |
-| Register the provider authentication application and federated identity credential | User permitted to create application registrations in Microsoft Entra |
-| Configure the Copilot Studio environment's threat detection provider | Power Platform Administrator |
+| Enable Security for AI, connect Microsoft 365, verify Copilot Studio onboarding, migrate legacy onboarding if applicable, manage protection rules, and configure prompt evidence | Security Administrator |
 | Add the synthetic test document and verify the Copilot Studio knowledge source, tools, and publication | PoC maker account from Chapter 7 |
 | (Optional) Publish the Foundry test agent to Microsoft 365 Copilot and Teams | Foundry User on the Foundry project; AI Administrator for approval if organizational publication is selected |
 | (Optional) Configure local runtime protection on a test device | Local administrator for elevated PowerShell |
@@ -74,15 +72,15 @@ Performed by a member of **Audit Manager**. Follow the [shared audit recording c
 
 ## Test assets and dependencies
 
-**Documentation:** [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai) · [Protect AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/defender-security-for-ai) · [Enable security for AI agents using Microsoft Defender – Connect data sources](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai#connect-data-sources) · [Enable external threat detection and protection for Copilot Studio custom agents](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
+**Documentation:** [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai) · [Protect AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/defender-security-for-ai) · [Enable security for AI agents using Microsoft Defender – Connect data sources](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai#connect-data-sources) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
 
 - Verify the required inventory using [Chapter 1 – Agent discovery and inventory](../chapter-01-agent-discovery/README.md). Agent 365 must be onboarded in the tenant before you enable security for AI agents.
-- **Copilot Studio test agent:** use the Copilot Studio email agent from [7.6 Copilot Studio email agent and publication](../chapter-07-sensitive-data-protection/README.md#76-copilot-studio-email-agent-and-publication). It has a SharePoint knowledge source and the **Send an email (V2)** tool, and is published to Microsoft 365 Copilot and Teams. It must use generative orchestration, because external threat detection is only called on agents that use generative orchestration. Complete the Chapter 7 tests before you run 8.5, because 8.5.6 blocks this agent.
+- **Copilot Studio test agent:** use the Copilot Studio email agent from [7.6 Copilot Studio email agent and publication](../chapter-07-sensitive-data-protection/README.md#76-copilot-studio-email-agent-and-publication). It has a SharePoint knowledge source and the **Send an email (V2)** tool, and is published to Microsoft 365 Copilot and Teams. Verify that it uses the **standard agent harness**, the supported harness for Defender real-time protection. Coverage is limited to tool invocations. Complete the Chapter 7 tests before you run 8.5, because 8.5.6 blocks this agent.
 - (Optional, Foundry in scope) Prepare a published agent from [1.2.2 Create and publish a Foundry test agent](../chapter-01-agent-discovery/README.md#122-create-and-publish-a-foundry-test-agent), then complete [Foundry preparation](#prepare-a-published-foundry-agent-optional).
 - (Optional, local agents in scope) Prepare the Windows test device onboarded to Defender for Endpoint, as described in [9.2 Tenant and device prerequisites](../chapter-09-shadow-ai-local-agents/README.md#92-tenant-and-device-prerequisites), with a supported local AI agent installed.
 - Ownerless-agent governance (identify ownerless agents, reassign ownership, Agent management rules) is covered in [5.5 Govern ownerless agents](../chapter-05-lifecycle-audit/README.md#55-govern-ownerless-agents). This chapter only links to it.
 - Shadow AI and local agent discovery in the Microsoft 365 admin center are covered in [Chapter 9 – Shadow AI and local agents](../chapter-09-shadow-ai-local-agents/README.md). This chapter only covers the optional Defender for Endpoint runtime protection for local agents (8.6).
-- Detection and investigation of AI agent threats in Microsoft Defender is in public preview. Copilot Studio external threat detection and real-time protection for Copilot Studio agents are in preview.
+- Detection and investigation of AI agent threats in Microsoft Defender is in public preview. Copilot Studio real-time protection and automatic tenant-level onboarding are in public preview; verify rollout availability before testing.
 
 
 **Check result**
@@ -92,15 +90,15 @@ Performed by a member of **Audit Manager**. Follow the [shared audit recording c
 
 ## Security for AI preparation sequence
 
-**Documentation:** [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai) · [Enable external threat detection and protection for Copilot Studio custom agents](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection) · [AI agent runtime protection in Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection)
+**Documentation:** [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection) · [AI agent runtime protection in Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection)
 
-Complete the shared cloud-agent connection, Copilot Studio integration, and rule preparation below before testing. Prepare Foundry or local runtime protection only when those paths are selected. Estimates cover hands-on work; service and approval waits are separate.
+Complete the shared cloud-agent connection, Copilot Studio onboarding verification (and legacy migration if applicable), and rule preparation below before testing. Prepare Foundry or local runtime protection only when those paths are selected. Estimates cover hands-on work; service rollout and approval waits are separate.
 
 | Preparation | Estimated hands-on time |
 |---|---|
 | [Enable security for AI](#enable-security-for-ai) | ~5-10 min |
 | [Connect Microsoft 365](#connect-the-microsoft-365-connector) | ~10-15 min |
-| [Connect Copilot Studio](#connect-copilot-studio-real-time-protection) | ~20-30 min |
+| [Verify Copilot Studio onboarding](#connect-copilot-studio-real-time-protection) | ~5-10 min; allow additional time to migrate existing blocking coverage |
 | [Prepare protection rules](#prepare-real-time-protection-rules) | ~5-10 min |
 | [Prepare a published Foundry agent (optional)](#prepare-a-published-foundry-agent-optional) | ~10-15 min if the agent is already built |
 | [Prepare local runtime protection (optional)](#prepare-local-runtime-protection-optional) | ~15-25 min |
@@ -123,8 +121,7 @@ Performed by **Security Administrator**.
 4. Review the setup checklist. It shows the status of the required and optional data sources:
    - **Agent 365**: provides unified visibility into AI agents and is marked **Done** automatically.
    - **Microsoft 365 connector**: complete [Connect the Microsoft 365 connector](#connect-the-microsoft-365-connector).
-   - **Copilot Studio**: complete [Connect Copilot Studio real-time protection](#connect-copilot-studio-real-time-protection).
-5. Note the names under **Identified Power Platform Admins**. One of them completes the [Power Platform connection](#configure-threat-detection-in-the-power-platform-admin-center).
+5. Complete [Copilot Studio onboarding verification](#connect-copilot-studio-real-time-protection). An existing **Copilot Studio** onboarding entry is relevant to the legacy migration below, not a new per-environment connection requirement.
 
 **Check result**
 - The **Enable** toggle is on.
@@ -150,119 +147,41 @@ Performed by **Security Administrator**.
 **Check result**
 - The **Microsoft 365 connector** step shows **Connected** on the **Get started** page.
 
-> For Copilot Studio agents, if the Microsoft 365 connector isn't connected, real-time protection continues to block suspicious activity during runtime, but alerts and incidents related to these actions don't appear in the Microsoft Defender portal. Connect it before you run the tests in 8.5.
+> For Copilot Studio agents, if the Microsoft 365 connector isn't connected, alerts and incidents related to agent actions don't appear in the Microsoft Defender portal. Connect it before you run the tests in 8.5; verify blocking separately through the enabled rule and runtime evidence.
 
 ---
 
 ## Connect Copilot Studio real-time protection
-**Documentation:** [Enable security for AI agents using Microsoft Defender – Connect data sources](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai#connect-data-sources) · [Enable external threat detection and protection for Copilot Studio custom agents](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
+**Documentation:** [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
 
-With this integration, every time a Copilot Studio agent's orchestrator considers invoking a tool, it sends relevant data about the proposed tool use to the threat detection endpoint, which returns a decision to allow or block the tool invocation. If a security issue is detected, the agent immediately stops processing and notifies the user that their message is blocked. If the operation is approved, the agent proceeds with no visible effect for the user.
+Automatic **tenant-level onboarding** began rolling out in public preview on **November 22, 2026**, for supported Copilot Studio agents in tenants with Security for AI agents enabled. This is the default path for this runbook; it replaces the previous Defender integration URL, application registration/federated identity credential, and per-environment provider setup.
 
-Data shared with the threat detection provider includes the user's recent prompt and the latest chat history, outputs of previous tools, conversation metadata (agent, user, tenant, and trigger where applicable), and the tool the agent wants to invoke, including the agent-generated reasoning and the proposed inputs.
+> **Action required by December 23, 2026:** The existing Copilot Studio onboarding experience retires on this date. Existing blocking settings **do not migrate**. First disable the old onboarding, then re-create and enable blocking rules before December 23. After retirement, agents without an enabled blocking rule operate in audit mode: security alerts can be generated, but actions aren't blocked.
 
-Coordinate the setup in this order:
+### Verify automatic tenant-level onboarding readiness
+Performed by **Security Administrator**, with the **PoC maker account** verifying the agent configuration.
 
-| Step | Who | Where | Output |
-|---|---|---|---|
-| [Defender connection](#turn-on-real-time-protection-in-the-defender-portal) | Security Administrator | Defender portal | Real-time protection on; integration URL copied |
-| [Authentication application](#register-the-microsoft-entra-application) | User with permissions to create application registrations | Microsoft Entra | App ID of an application with a federated identity credential |
-| [Power Platform connection](#configure-threat-detection-in-the-power-platform-admin-center) | Power Platform Administrator | Power Platform admin center | Threat detection configured for the test environment |
-| [App ID validation](#save-the-app-id-in-the-defender-portal) | Security Administrator | Defender portal | App ID saved; Copilot Studio step **Connected** |
-
-Important:
-- External threat detection is only called on agents that use generative orchestration. It is skipped for classic agents.
-- The external security provider is configured per environment. There is no global or tenant-wide setting. Turn on threat detection for new environments after you create them.
-
-### Turn on real-time protection in the Defender portal
-Performed by **Security Administrator**.
-1. On **Settings** > **Security for AI** > **Get started**, select the **Copilot Studio** step. The **Copilot Studio real-time protection** pane opens.
-2. Toggle **Real-time protection** to on.
-3. Under **Enable Power Platform Integration**, copy the URL provided. Use the same endpoint for the [authentication application](#register-the-microsoft-entra-application) and the [Power Platform connection](#configure-threat-detection-in-the-power-platform-admin-center).
-4. Share the URL with your Power Platform administrator and with the person who registers the Microsoft Entra application.
+1. Complete [Enable security for AI](#enable-security-for-ai) and confirm that the [Microsoft 365 connector](#connect-the-microsoft-365-connector) shows **Connected**.
+2. Verify that the Copilot Studio test agent uses the **standard agent harness**. Real-time protection for Copilot Studio is in preview and evaluates **tool invocations only**.
+3. Open **Settings** > **Security for AI** > **Policies & rules** > **Real-time protection** and confirm that the **Default** rule is listed. If blocking is in scope, verify that the test agent can be selected when preparing a scoped rule; only agents with a Microsoft Entra agent ID appear in the selection list.
+4. Determine whether the tenant previously used the legacy Copilot Studio onboarding experience. If so, complete [Migrate existing Copilot Studio onboarding](#migrate-existing-copilot-studio-onboarding) before testing.
+5. Record the tenant's available experience and any rollout blocker. Automatic onboarding is a gradual preview rollout, not a guarantee of availability in every tenant. If the new experience isn't available, record the affected test as blocked; don't provision the retiring integration as the default workaround.
 
 **Check result**
-- **Real-time protection** is on and you have the integration URL.
+- Security for AI is enabled, the Microsoft 365 connector is **Connected**, the test agent uses the supported harness, and the rule-management prerequisites are met.
+- Legacy migration is complete or recorded as not applicable. Configuration alone doesn't prove runtime coverage: verify audit activity and any selected blocking pass in [8.5](README.md#85-test-runtime-protection-end-to-end) and correlate `BehaviorInfo` evidence in [8.4.4](README.md#844-query-alerts-and-real-time-protection-events).
 
-### Register the Microsoft Entra application
-Performed by a **user with permissions to create application registrations** in your Microsoft Entra tenant.
+### Migrate existing Copilot Studio onboarding
+Performed by **Security Administrator**. Skip this task if the tenant never used the legacy onboarding experience.
 
-The agent uses Federated Identity Credentials (FIC) as a secure, secret-less authentication method with the threat detection system. Use one of the two options below. You need your tenant ID and the endpoint URL from the Defender portal.
-
-**Option A – PowerShell script (recommended)**
-1. Download the [Create-CopilotWebhookApp.ps1](https://www.powershellgallery.com/packages/Create-CopilotWebhookApp/1.0.1) script.
-2. Open Windows PowerShell 5.1 or later as an administrator and go to the directory that contains the script.
-3. Run the script with your values. With the optional `-DryRun` flag, the script performs a validation run without creating resources.
-
-   ```powershell
-   .\Create-CopilotWebhookApp.ps1 `
-   -TenantId "<your tenant ID>" `
-   -Endpoint "<integration URL from the Defender portal>" `
-   -DisplayName "A365 PoC - Copilot Studio Defender integration" `
-   -FICName "A365PoCDefenderFIC"
-   ```
-
-4. Copy the App ID that the script outputs.
-
-**Option B – Manual configuration in the Azure portal**
-1. Sign in to the Azure portal and go to the **Microsoft Entra ID** page.
-2. Under **App registrations**, select **New registration**.
-3. Provide a name and select **Accounts in this organizational directory only (Single tenant)**.
-4. Select **Register**, then copy the App ID.
-5. In the app, select **Manage** > **Certificates & secrets** > **Federated credentials**, then select **Add credential**.
-6. In the **Federated credentials scenario** drop-down, select **Other issuer**, and fill in:
-   - **Issuer**: `https://login.microsoftonline.com/{tenantId}/v2.0`
-   - **Type**: **Explicit subject identifier**
-   - **Value**: `/eid1/c/pub/t/{base 64 encoded tenantId}/a/m1WPnYRZpEaQKq1Cceg--g/{base 64 encoded endpoint}`
-   - **Name**: a descriptive name
-7. Select **Add**.
-
-To get the base64 encoding of your tenant ID and endpoint URL, use the script from the Copilot Studio article:
-
-```powershell
-# Encoding tenant ID
-$tenantId = [Guid]::Parse("11111111-2222-3333-4444-555555555555")
-$base64EncodedTenantId = [Convert]::ToBase64String($tenantId.ToByteArray()).Replace('+','-').Replace('/','_').TrimEnd('=')
-Write-Output $base64EncodedTenantId
-
-# Encoding the endpoint
-$endpointURL = "https://provider.example.com/threat_detection/copilot"
-$base64EncodedEndpointURL = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($endpointURL)).Replace('+','-').Replace('/','_').TrimEnd('=')
-Write-Output $base64EncodedEndpointURL
-```
-
-Replace the placeholder tenant ID and endpoint URL with your values.
+1. Record the existing blocking coverage, including affected agents and threat scenarios, so it can be re-created and verified.
+2. In the Defender portal, go to **Settings** > **Security for AI** > **Get started** > **Copilot Studio** and disable the existing onboarding.
+3. Re-create the required blocking rules under **Settings** > **Security for AI** > **Policies & rules** > **Real-time protection**, following [Prepare real-time protection rules](#prepare-real-time-protection-rules). Set the migrated rules' **Status** to on, review scope, exclusions, and detection types against the recorded coverage, and create them **before December 23, 2026**. Don't assume the old blocking settings transfer.
+4. Verify that each migrated rule is enabled and covers the intended agents and scenarios. Use an approved test to confirm a matching tool invocation is blocked and correlate the block event in `BehaviorInfo`; rule configuration alone isn't enforcement evidence.
+5. Record the migration time, recreated rule names, scope, status, and runtime verification results. Keep migrated operational blocking rules enabled. The optional disabled PoC comparison rule below is separate; don't disable operational rules to obtain an audit-only baseline.
 
 **Check result**
-- You have the App ID of a single-tenant application with a federated identity credential.
-
-### Configure threat detection in the Power Platform admin center
-Performed by **Power Platform Administrator**.
-1. Sign in to the Power Platform admin center at `https://admin.powerplatform.microsoft.com`.
-2. On the side navigation, select **Security**, then select **Threat detection**.
-3. Select **Additional threat detection**. A pane opens.
-4. Select the environment that hosts the Copilot Studio test agent and select **Set up**.
-5. Select **Allow Copilot Studio to share data with a threat detection provider**.
-6. Under **Azure Entra App ID**, enter the App ID from the [authentication application](#register-the-microsoft-entra-application).
-7. Enter the **Endpoint link**: the integration URL from the Defender portal, the same base URL used for the Microsoft Entra application.
-8. Under **Set error behavior**, define the default behavior when the threat detection system doesn't respond in time or responds with an error. The default is **Allow the agent to respond**; you can choose **Block the query** to further reduce risk.
-9. Select **Save**.
-10. Share the App ID with the Security Administrator.
-
-**Check result**
-- The save succeeds. The save fails if the Microsoft Entra app isn't properly configured in Microsoft Entra or not properly authorized with the provider.
-
-> If the agent doesn't receive a decision from the threat detection system within one second, by default it allows the tool to execute. **Set error behavior** changes this default.
-
-### Save the App ID in the Defender portal
-Performed by **Security Administrator**.
-1. Return to **Settings** > **Security for AI** > **Get started** and select the **Copilot Studio** step.
-2. Paste the App ID from the Power Platform administrator into the **App ID** field. The Power Platform administrator must use the same App ID as the Microsoft Entra application.
-3. Select **Save**.
-
-**Check result**
-- The App ID saves. If you recently changed the App ID in Power Platform, it can take up to one minute to propagate; if you get a validation error, wait a short time and try again.
-- When the Power Platform administrator completes the onboarding steps, the **Copilot Studio** step shows **Connected**.
+- Legacy onboarding is disabled; the required replacement blocking rules are re-created and enabled, with blocking evidence recorded. If migration or verification is incomplete, record the protection gap and don't report blocking as maintained.
 
 ---
 
@@ -275,7 +194,7 @@ For cloud agents, there are two types of real-time protection rules:
 - **Default rule**: audits all agents, recording matching activity as a behavior without stopping the action.
 - **Custom rules**: block matching actions before they execute and record the behavior.
 
-When Defender audits or blocks an action, it records the event as a behavior in the `BehaviorInfo` table. Near-real-time detections continue to surface as alerts only in audit mode. When a blocking rule covers an agent, near-real-time alerts aren't generated for that agent.
+When Defender audits or blocks an action, it records the event as a behavior in the `BehaviorInfo` table. Near-real-time threat detection uses Agent 365 observability data to generate alerts; assess those alerts separately from real-time protection behaviors. An alert alone doesn't prove blocking, and the absence of an alert doesn't prove that a blocking rule failed.
 
 1. Go to **Settings** > **Security for AI** > **Policies & rules** > **Real-time protection**.
 2. Confirm that the built-in **Default** rule is listed.
@@ -287,9 +206,11 @@ When Defender audits or blocks an action, it records the event as a behavior in 
    4. Under **Detection types**, select the agreed scenarios from **Malicious content propagation**, **Secret exfiltration**, **Evasion techniques**, and **Unsafe email domain**, then select **Apply**. Only agents with a Microsoft Entra agent ID appear in the selection list.
    5. Select **Next**, confirm the rule name, description, action, scope, detection rules, and status, then select **Create**.
 
+For [legacy migration](#migrate-existing-copilot-studio-onboarding), use the same rule-creation workflow but **enable** the replacement rules and preserve the required operational scope and exclusions. The off status above applies only to the separate PoC comparison rule. If an enabled operational rule covers the test agent, select a separate approved test agent outside that scope or record the audit-only pass as blocked; don't disable operational protection for the comparison.
+
 **Check result**
 - The **Default** rule is listed, and prompt evidence collection is set as agreed.
-- (Optional) The custom rule is listed, scoped to the test agent, and not enabled until 8.5.3.
+- (Optional) The PoC comparison rule is listed, scoped to the test agent, and not enabled until 8.5.3. Any migrated operational blocking rules remain enabled.
 
 ---
 
@@ -416,13 +337,13 @@ Performed by **Security Administrator** with the **PoC maker account**.
 
 | # | Precondition | How to check |
 |---|---|---|
-| 1 | Security for AI is enabled; Microsoft 365 connector and Copilot Studio show **Connected** | [Security for AI checklist](#review-the-get-started-checklist), [Microsoft 365 connection](#connect-microsoft-365-components), [App ID validation](#save-the-app-id-in-the-defender-portal) |
-| 2 | Threat detection is configured for the environment that hosts the test agent | [Power Platform connection](#configure-threat-detection-in-the-power-platform-admin-center) |
-| 3 | The test agent uses generative orchestration | In Copilot Studio (`https://copilotstudio.microsoft.com`), open the agent's **Settings** page; in the **Generative AI** section, check **Orchestration**. New agents use generative orchestration by default. |
+| 1 | Security for AI is enabled and the Microsoft 365 connector shows **Connected** | [Security for AI checklist](#review-the-get-started-checklist), [Microsoft 365 connection](#connect-microsoft-365-components) |
+| 2 | Automatic tenant-level onboarding readiness is verified; any legacy migration is complete with replacement blocking rules enabled | [Copilot Studio onboarding](#connect-copilot-studio-real-time-protection), [legacy migration](#migrate-existing-copilot-studio-onboarding) |
+| 3 | The test agent uses the standard agent harness; the planned Defender blocking checks exercise tool invocations | Maker confirms the agent configuration against the supported scope in [Copilot Studio onboarding](#connect-copilot-studio-real-time-protection) |
 | 4 | The test agent has a knowledge source and at least one tool: the SharePoint knowledge source and the **Send an email (V2)** tool of the 7.6 agent | Agent configuration in Copilot Studio (7.6.2, 7.6.3) |
 | 5 | The test agent is published to Microsoft 365 Copilot and Teams, and the standard test user can use it there | Test user opens the agent (7.9.6) |
 | 6 | The test agent appears in **Assets** > **AI agents** and in `AgentsInfo` | 8.3.1, 8.4.1 |
-| 7 | The **Default** real-time protection rule is listed; the optional custom block rule exists and is not enabled | [Protection rules](#prepare-real-time-protection-rules) |
+| 7 | The **Default** rule is listed; the optional PoC block rule is disabled and no enabled blocking rule covers the audit-pass agent | [Protection rules](#prepare-real-time-protection-rules); keep migrated operational rules enabled and resolve scope overlap before the audit pass |
 | 8 | Baseline captured: risk level and risk indicators in Defender, **Risks** count in the registry | 8.3.2, 8.2.1 |
 | 9 | For scenario 1, the PoC maker account has added an unlabeled test document with the injected content to the SharePoint site that the agent uses as knowledge (7.4) | The document is listed in the site library |
 
@@ -442,11 +363,10 @@ Before testing, the PoC team replaces every `<to be added>` prompt with an appro
 |---|---|---|
 | **Settings** > **Security for AI** setup isn't available | The tenant isn't onboarded to Agent 365 | Onboard to Agent 365 (prerequisite), see [Tenant readiness](prerequisites.md#tenant-readiness) and [Chapter 1](../chapter-01-agent-discovery/README.md). |
 | Microsoft 365 connector doesn't show **Connected** | Setup wasn't completed, or the required components weren't selected | Reopen the connector step, select **Microsoft Entra ID Management events** and **Microsoft 365 activities**, and select **Connect Microsoft 365**. |
-| Validation error when saving the App ID in Defender | The App ID was recently changed in Power Platform | Wait a short time (up to one minute) and try again. Use the same App ID as the Microsoft Entra application. |
-| Power Platform: "There was a problem connecting to the protection provider. Try checking the endpoint link. If that doesn't work, contact the protection provider for help." | A call to the provided endpoint failed | Check the endpoint link (the integration URL from the Defender portal). |
-| Power Platform: "There was a problem with the configuration. Try checking the details you entered and the Microsoft Entra configuration. If the problem persists, contact your admin for help." | Token acquisition failed | Check the Microsoft Entra application configuration and the Federated Identity Credentials. Select **Copy error info** for details. |
-| Power Platform: "To change a configuration, make sure you have Power Platform admin permissions." | The user isn't a Power Platform Administrator | Use a user with the Power Platform Administrator role. |
-| **Copilot Studio** step doesn't show **Connected** | The Power Platform administrator hasn't completed the onboarding steps | Ask one of the **Identified Power Platform Admins** to complete the [Power Platform connection](#configure-threat-detection-in-the-power-platform-admin-center). |
+| New Copilot Studio onboarding experience isn't available | Automatic tenant-level onboarding is still rolling out in preview | Verify [onboarding readiness](#verify-automatic-tenant-level-onboarding-readiness) and record a rollout blocker; don't create the retiring app/FIC and per-environment integration as a workaround. |
+| Legacy onboarding was used, but blocking rules weren't re-created | Blocking settings don't migrate when the old experience retires on December 23, 2026 | Complete [legacy migration](#migrate-existing-copilot-studio-onboarding), enable replacement rules, and verify blocking separately from alerts. |
+| Test agent isn't selectable in a protection rule | The agent may lack a Microsoft Entra agent ID | Verify its identity and inventory entry; only agents with a Microsoft Entra agent ID appear in the rule selection list. |
+| Audit-only baseline conflicts with migrated blocking coverage | An enabled operational rule covers the PoC agent | Keep operational protection enabled; select a separate approved agent outside that scope or record the audit-only pass as blocked. |
 
 ---
 
@@ -472,7 +392,6 @@ Before testing, the PoC team replaces every `<to be added>` prompt with an appro
 - [Enable security for AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai)
 - [Protect AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/defender-security-for-ai)
 - [Enable security for AI agents using Microsoft Defender – Connect data sources](https://learn.microsoft.com/defender-xdr/security-for-ai/get-started-defender-security-for-ai#connect-data-sources)
-- [Enable external threat detection and protection for Copilot Studio custom agents](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider)
 - [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
 - [Enable threat protection for AI services](https://learn.microsoft.com/azure/defender-for-cloud/ai-onboarding)
 - [AI agent runtime protection in Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection)
@@ -483,10 +402,6 @@ Before testing, the PoC team replaces every `<to be added>` prompt with an appro
 - [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
 - [Create custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules)
 - [Agent Registry](https://learn.microsoft.com/microsoft-365/admin/manage/agent-registry)
-
-### Additional resources
-
-- [Create-CopilotWebhookApp.ps1](https://www.powershellgallery.com/packages/Create-CopilotWebhookApp/1.0.1)
 
 ---
 

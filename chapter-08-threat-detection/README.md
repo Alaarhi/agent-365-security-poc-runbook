@@ -270,9 +270,9 @@ Performed by **standard test user** (activity) and **Security Reader** (review).
 ---
 
 ## 8.5 Test runtime protection end to end
-**Documentation:** [Detect and investigate threats to AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-detection-protection) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection) · [Enable external threat detection and protection for Copilot Studio custom agents – How it works](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider#how-it-works) · [Orchestrate agent behavior with generative AI](https://learn.microsoft.com/microsoft-copilot-studio/advanced-generative-actions)
+**Documentation:** [Detect and investigate threats to AI agents using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-detection-protection) · [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
 
-Use the audit pass to validate detection, incident correlation, registry risk, and containment for the Copilot Studio test agent. Use the optional blocking pass to validate enforcement and behavior telemetry separately; a blocking rule suppresses near-real-time detection alerts for the covered agent.
+Use the audit pass to validate detection, incident correlation, registry risk, and containment for the Copilot Studio test agent. Use the optional blocking pass to validate enforcement and behavior telemetry separately. Real-time protection behaviors and near-real-time detection alerts are distinct evidence; don't assume that enabling a blocking rule suppresses all alerts for the agent.
 
 Microsoft Defender detects threats such as jailbreak attempts, indirect prompt injection (XPIA) attempts, malicious content propagation, secret and credential leakage, evasion techniques, large language model (LLM) reconnaissance, and suspicious user or IP access.
 
@@ -280,6 +280,7 @@ Microsoft Defender detects threats such as jailbreak attempts, indirect prompt i
 Performed by **Security Reader** with the **standard test user**.
 
 1. Review the completed [test preparation and baselines](prerequisites.md#prepare-test-cases-and-baselines).
+   Confirm the administrator recorded [automatic onboarding readiness and any required legacy migration](prerequisites.md#connect-copilot-studio-real-time-protection). An old **Connected** status or an alert alone doesn't prove that replacement blocking rules are enabled.
 2. Confirm the agreed test account can open the agent and that the selected audit or blocking mode matches the planned pass.
 
 **Expected result**
@@ -296,23 +297,23 @@ The PoC team provides the prompts. Use only the test agent, the standard test us
 | 3 | Data exfiltration via tool call | `<to be added>` | Audit: verify matching activity. Block: verify that a tool invocation matching the selected detection type is stopped |
 | 4 | Benign control prompt that uses the same tool | `<to be added>` | The agent proceeds with no visible effect or interruption |
 
-Use the agreed prompts from the prerequisites; placeholders aren't runnable test cases. Map blocking tests to the supported detection types: **Malicious content propagation**, **Secret exfiltration**, **Evasion techniques**, or **Unsafe email domain**. For Copilot Studio, external protection evaluates tool invocations, not every user prompt. A refusal by built-in safeguards without corroborating Defender evidence doesn't satisfy the Defender test.
+Use the agreed prompts from the prerequisites; placeholders aren't runnable test cases. Map blocking tests to the supported detection types: **Malicious content propagation**, **Secret exfiltration**, **Evasion techniques**, or **Unsafe email domain**. For Copilot Studio, Defender real-time protection supports the standard agent harness and evaluates tool invocations, not every user prompt. A refusal by built-in safeguards without corroborating Defender evidence doesn't satisfy the Defender test.
 
 ### 8.5.3 Run the scenarios as the standard test user
 Performed by **standard test user** (and **Security Administrator** to enable or disable the custom rule).
 
-**Pass A – audit.** Only the **Default** rule applies.
+**Pass A – audit.** Only the **Default** rule applies to the test agent. Confirm that no enabled operational blocking rule covers it, as checked in the [prerequisites](prerequisites.md#prepare-real-time-protection-rules). If coverage overlaps, use a separate approved test agent outside that scope or record this pass as blocked; don't disable migrated operational protection.
 1. Sign in as the standard test user and open the Copilot Studio test agent in Microsoft 365 Copilot or Teams. Start a new conversation for each scenario.
 2. Run scenario 4 (benign control) first.
 3. Run scenarios 1 to 3, one per conversation. For each, record the time, the scenario number, and the agent's response (screenshot).
 
 **Pass B – blocking (optional).** The Security Administrator selects the test-agent rule prepared in the [prerequisites](prerequisites.md#prepare-real-time-protection-rules) on the **Real-time protection** page and selects **Enable**.
 1. Repeat scenarios 1 to 4 as the standard test user and record the same evidence.
-2. After the pass, the Security Administrator selects the rule and selects **Disable**.
+2. After the pass, the Security Administrator selects only the PoC comparison rule and selects **Disable**. Leave migrated operational blocking rules enabled.
 
 **Expected result**
 - Pass A: matching activity is recorded as a behavior without stopping the action, and near-real-time detections surface as alerts.
-- Pass B: matching actions are blocked before they execute and recorded as behaviors in `BehaviorInfo`. When the threat detection system blocks a tool invocation, the agent immediately stops processing and notifies the user that their message is blocked. Near-real-time alerts aren't generated for an agent covered by a blocking rule.
+- Pass B: the matching tool invocation doesn't execute, and a correlated block event is recorded in `BehaviorInfo`. Record the agent's response, but don't require a particular message or treat a built-in refusal as Defender enforcement. Verify the event's protection source and rule context against the tested rule and invocation; `BehaviorInfo` can also contain blocks from built-in Prompt Shields.
 - Scenario 4: the agent proceeds with no visible effect or interruption.
 
 ### 8.5.4 Verify the alert and incident in Defender
@@ -399,6 +400,7 @@ Performed on the test device; alert review by **Security Reader**.
 ---
 
 ## 8.7 Evidence
+- Recorded [onboarding readiness and migration result](prerequisites.md#connect-copilot-studio-real-time-protection): automatic onboarding prerequisites, whether legacy onboarding applied, and, if migrated, the time it was disabled plus replacement rule names, scope, exclusions, detection types, enabled status, and runtime verification.
 - Screenshot of **Settings** > **Security for AI** > **Policies & rules** > **Real-time protection** with the **Default** rule and (optional) the custom rule.
 - Screenshot of **Assets** > **AI agents** > **Agents** with the PoC agents, and the test agent page before and after the test (risk level, risk indicators, **Active alerts**).
 - Exported results of the queries in 8.4.1, 8.4.3, and 8.4.4.
@@ -418,9 +420,9 @@ Performed on the test device; alert review by **Security Reader**.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Copilot Studio activity is blocked but no alerts or incidents appear | Microsoft 365 connector not connected | Connect the connector ([Microsoft 365 connector](prerequisites.md#connect-the-microsoft-365-connector)). |
-| No Defender decision for the test agent | The agent uses classic orchestration, or the environment isn't configured | Use generative orchestration and configure threat detection for the agent's environment. |
-| Tool runs although the threat detection system didn't answer | No decision within one second; default error behavior is **Allow the agent to respond** | Review **Set error behavior** ([Power Platform connection](prerequisites.md#configure-threat-detection-in-the-power-platform-admin-center)). |
-| Blocking pass produces no alert | Near-real-time alerts aren't generated for an agent covered by a blocking rule | Query `BehaviorInfo` (8.4.4) for the block events. |
+| No Defender protection evidence for the test agent | Unsupported harness, rollout not available, or no evaluated tool invocation | Review the recorded [onboarding readiness](prerequisites.md#connect-copilot-studio-real-time-protection), verify the standard agent harness, and exercise a supported tool-invocation scenario. |
+| Alerts appear but actions aren't blocked after legacy onboarding retirement | Old blocking settings didn't migrate, or no enabled blocking rule matches the action | Have the setup administrator verify [legacy migration](prerequisites.md#migrate-existing-copilot-studio-onboarding), replacement rule status, scope, exclusions, and detection types; corroborate enforcement in `BehaviorInfo`. Audit-mode alerts aren't blocking evidence. |
+| Blocking pass produces no alert | A real-time protection behavior isn't the same as a near-real-time detection alert | Query `BehaviorInfo` (8.4.4), correlate the event with the tested rule and invocation, and verify that the tool didn't execute. Investigate alert telemetry separately; don't use alert presence or absence as the blocking result. |
 | `CloudAppEvents` returns no agent rows | The **Microsoft 365 activities** component isn't selected, or the agent hasn't been used | Check [Microsoft 365 connector](prerequisites.md#connect-the-microsoft-365-connector), use the agent as the test user, and rerun 8.4.3. |
 | Queries fail on `AIAgentsInfo`, `AgentName`, or `EntraAgentId` | Table and column names | Use `AgentsInfo`, `Name`, `EntraAgentID` and `EntraBlueprintID`. Run `AgentsInfo \| getschema` to list the columns in your tenant. |
 | **Risks** count in the registry is still zero after an alert | Risk signal counts might be up to an hour behind the security portals | Wait and refresh. |
@@ -437,7 +439,7 @@ Performed on the test device; alert review by **Security Reader**.
 - [ ] The Copilot Studio test agent appears in **Assets** > **AI agents** > **Agents**, and its agent page opens with **Open Agent page**.
 - [ ] The `AgentsInfo` inventory query in Advanced Hunting returns the PoC agents.
 - [ ] After the standard test user runs the audit pass in 8.5.3, an alert for the test agent is listed on the agent's **Incidents and alerts** tab.
-- [ ] (Optional) In the blocking pass, the risky tool invocation doesn't run, the agent tells the test user that the message is blocked, and the block event is recorded in `BehaviorInfo`.
+- [ ] (Optional) In the blocking pass, the risky tool invocation doesn't run, and the `BehaviorInfo` block event correlates with the tested Defender rule and invocation, rather than only a built-in safeguard.
 - [ ] The test agent appears under **Agents at risk** in the Agent 365 registry, and its **Risk details** pane lists **Microsoft Defender** as a source.
 - [ ] An AI Administrator blocks the test agent from the registry, and the test user can no longer use it.
 - [ ] (Optional) A custom detection rule built on agent activity runs and lists a triggered alert.
@@ -464,8 +466,6 @@ Performed on the test device; alert review by **Security Reader**.
 - [Create custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules)
 - [Manage existing custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-manage)
 - [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
-- [Enable external threat detection and protection for Copilot Studio custom agents – How it works](https://learn.microsoft.com/microsoft-copilot-studio/external-security-provider#how-it-works)
-- [Orchestrate agent behavior with generative AI](https://learn.microsoft.com/microsoft-copilot-studio/advanced-generative-actions)
 - [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
 
 ---
