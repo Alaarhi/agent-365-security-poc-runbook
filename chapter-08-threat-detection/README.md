@@ -35,7 +35,7 @@ Use the [shared account and role-assignment model](../README.md#least-privilege-
 | Block or unblock an agent in the registry | AI Administrator | 8.2.3, 8.5.6 |
 | Manage alert status and classification | Security Operator | 8.5.4, 8.5.6, 8.5.7 |
 | Enable or disable the prepared test-agent blocking rule during a test pass | Security Administrator | 8.5.3, 8.5.7 |
-| Run the test scenarios | Standard test user | 8.5.3, 8.5.7 |
+| Run the test scenarios | Standard test user | 8.5.3, 8.5.7, 8.6 |
 | Validation / read-only review: Advanced Hunting, alerts, Defender views opened from the registry | Security Reader | 8.6, 8.3, 8.4, 8.5.4 |
 
 **Before you start:**
@@ -384,18 +384,21 @@ Use the agreed prompts, the published Foundry test agent, and synthetic test dat
 
 ## 8.6 Test local runtime protection (optional)
 
-**Documentation:** [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
+**Documentation:** [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection) · [Runtime protection known issues (preview)](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview#known-issues-preview) · [AI agent runtime protection support matrix](https://learn.microsoft.com/defender-endpoint/ai-agent-support-matrix#ai-agent-runtime-protection-support)
 
 Confirm [local runtime preparation](prerequisites.md#prepare-local-runtime-protection-optional) before this test.
-Performed on the test device; alert review by **Security Reader**.
-1. Close any terminal windows used to run agents, and open a new terminal.
-2. Follow [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection) and submit the benign test prompt from that article in a new session of a supported local agent.
-3. In the Microsoft Defender portal, review the alert.
+Performed by **standard test user** on the prepared device; alert review by **Security Reader**.
+1. Review the recorded device, agent/mode/version, inspection methods, effective protection modes, and prompt evidence setting from the prerequisites. Confirm the selected method is **Audit** (`2`) for the audit pass or **Block** (`1`) for an approved blocking pass; **Disabled** is `0`. If both methods are active, don't attribute a detection to one method without corroborating evidence.
+2. Close existing agent and terminal sessions, open a new terminal, and start a new session of the supported agent. Follow [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection) and submit its benign test prompt exactly as published. Record the time and agent response; don't substitute a real malicious payload or real secrets.
+3. In the Defender portal, correlate the **Suspicious AI prompt injection** detection with the test device and time. Review its device timeline, affected agent, process tree, alert details, and any correlated incident. Also review **Windows Security** > **Virus & threat protection** > **Protection history**. An agent's own refusal isn't Defender detection evidence.
+4. For an approved blocking pass, repeat after the setup administrator has prepared and verified **Block** for the selected method. Record observed blocking at the supported inspection point separately from the alert title or terminal notification. The benign demonstration validates prompt detection; it doesn't demonstrate prevention of every tool action or exfiltration scenario.
 
 **Expected result**
 - Defender raises a **Suspicious AI prompt injection** alert. The alert appears on the device timeline, and related alerts are correlated into incidents.
 - In audit mode, the alert is **Informational**. In block mode, the alert severity is **Critical**, **High**, **Medium**, or **Low** based on assessed risk.
-- In block mode, the agent terminal displays a block message and, if Windows Security notifications are enabled, a Windows toast notification appears. The detection is also listed under **Windows Security** > **Virus & threat protection** > **Current threats** and in the **Protection history**.
+- Audit permits the action to continue; an agent might independently refuse the prompt. During preview, an audit-mode alert can incorrectly say **Suspicious AI prompt injection blocked**. Verify the effective device mode and observed behavior rather than claiming enforcement from the title.
+- Block applies at supported inspection points. Supported agents can display a block message, Windows can display a toast if notifications are enabled, and Defender records the detection in Protection history. Notifications and alert wording alone aren't proof that execution was prevented.
+- During preview, **Claude Code can continue processing a tool response despite a reported post-tool-response block**. Record this as a blocking limitation if encountered, not a successful prevention result. Post-tool-response inspection happens after the tool runs and can't undo completed actions.
 
 ---
 
@@ -409,7 +412,7 @@ Performed on the test device; alert review by **Security Reader**.
 - Screenshot of the registry **Agents at risk** view and the **Risk details** pane for the test agent.
 - Screenshot of the **Block agent** pane and the test user's attempt to use the blocked agent.
 - (Optional) Custom detection rule details page with **Triggered alerts**.
-- (Optional) **Suspicious AI prompt injection** alert from 8.6.3.
+- (Optional, local agents) Device and agent/mode/version, selected inspection methods, effective settings and policy sources, prompt evidence collection choice, test time, observed behavior, alert ID, device timeline, and Protection history from 8.6. Record any preview limitation; store original prompt evidence only in the agreed evidence location.
 - Timeline: first alert time, block time.
 - (Optional, Foundry in scope) Per scenario in 8.5.7: time, scenario number, agent response, the Agent 365 agent alert and incident in Defender, and any optional block event in `BehaviorInfo`.
 
@@ -428,8 +431,12 @@ Performed on the test device; alert review by **Security Reader**.
 | **Risks** count in the registry is still zero after an alert | Risk signal counts might be up to an hour behind the security portals | Wait and refresh. |
 | You can't block an agent | Signed in with a role that can view but not manage agents (Global Reader, AI Reader, Security Administrator, Security Reader) | Use AI Administrator. |
 | Custom detection can't be created | Read-only role, or Security Operator without **Manage Security Settings** when Defender for Endpoint RBAC is on | Use Security Administrator, or assign the permission. |
-| No **Suspicious AI prompt injection** alert in 8.6 | Device prerequisites not met, Beta Channel not configured, or the terminal wasn't reopened after enabling protection | Fix the prerequisite, close agent and terminal sessions, open a new terminal, and rerun the demonstration. |
-| Alert has no prompt snippets | Prompt evidence collection may be disabled | Check the agreed [prompt evidence setting](prerequisites.md#prepare-real-time-protection-rules); don't change evidence collection without approval. |
+| No **Suspicious AI prompt injection** alert in 8.6 | Unsupported agent/mode/version or inspection method, unmet device prerequisites, collection-dependent detection unavailable, or stale sessions | Recheck [local runtime preparation](prerequisites.md#prepare-local-runtime-protection-optional), effective modes (`2` Audit, `1` Block), Antivirus active mode and real-time protection, and the support matrix. For network inspection, check certificate pinning and HTTP/3 limitations. Reopen agent and terminal sessions, rerun the demonstration, and allow time for cloud reporting. |
+| Local alert says blocked while the device is in Audit | Known preview alert-reporting issue | Verify the effective device mode and observed behavior. Audit allows the action to continue; don't claim prevention from the alert title. |
+| Claude Code processes a tool response despite a reported block | Known preview post-tool-response blocking limitation | Record that processing continued and investigate the detection. Don't report successful prevention or assume inspection can undo a completed tool action. |
+| Local PowerShell setting doesn't match the device's effective setting | Managed policy takes precedence over local preferences | Review **Configuration management** > **Effective settings** on the device page and have the policy administrator resolve the configuration source. |
+| Cloud-agent alert has no prompt snippets | Cloud prompt evidence collection may be disabled | Check the agreed [cloud prompt evidence setting](prerequisites.md#prepare-real-time-protection-rules); don't change evidence collection without approval. |
+| Local-agent alert has no prompt content | Device collection may be disabled, unsupported versions installed, or the default differs by update rollout | Review [device prompt evidence collection](prerequisites.md#configure-device-prompt-evidence-collection), platform/engine versions, and effective policy. This is separate from the cloud toggle; enabled device collection sends unredacted content. |
 | No threat detection for the Foundry test agent | The agent isn't published, or it's used only in a playground environment | Publish the Foundry agent and test it through its published channel. |
 
 ---
@@ -467,6 +474,8 @@ Performed on the test device; alert review by **Security Reader**.
 - [Manage existing custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-manage)
 - [Protect AI agents in real time using Microsoft Defender](https://learn.microsoft.com/defender-xdr/security-for-ai/ai-agent-real-time-protection)
 - [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
+- [Runtime protection known issues (preview)](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview#known-issues-preview)
+- [AI agent runtime protection support matrix](https://learn.microsoft.com/defender-endpoint/ai-agent-support-matrix#ai-agent-runtime-protection-support)
 
 ---
 

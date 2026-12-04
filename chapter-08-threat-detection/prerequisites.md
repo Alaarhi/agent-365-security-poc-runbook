@@ -54,7 +54,7 @@ Assign the [setup permissions](#setup-permissions) and the [test permissions](RE
 | Enable Security for AI, connect Microsoft 365, verify Copilot Studio onboarding, migrate legacy onboarding if applicable, manage protection rules, and configure prompt evidence | Security Administrator |
 | Add the synthetic test document and verify the Copilot Studio knowledge source, tools, and publication | PoC maker account from Chapter 7 |
 | (Optional) Publish the Foundry test agent to Microsoft 365 Copilot and Teams | Foundry User on the Foundry project; AI Administrator for approval if organizational publication is selected |
-| (Optional) Configure local runtime protection on a test device | Local administrator for elevated PowerShell |
+| (Optional) Configure local runtime protection and device prompt evidence on a test device | Local administrator for elevated PowerShell |
 | (Optional) Deploy local runtime protection policies | Permission to manage endpoint security policies in Defender, or an Intune role such as Policy and Profile Manager |
 | (Optional) Create an Advanced Hunting custom detection | Security Administrator |
 
@@ -235,31 +235,33 @@ Performed by **Foundry User** on the project (publication), **Security Administr
 ---
 
 ## Prepare local runtime protection (optional)
-**Documentation:** [Set up AI agent runtime protection with Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection) · [AI agent runtime protection with Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview) · [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
+**Documentation:** [Set up AI agent runtime protection with Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection) · [AI agent runtime protection with Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview) · [AI agent runtime protection support matrix](https://learn.microsoft.com/defender-endpoint/ai-agent-support-matrix#ai-agent-runtime-protection-support) · [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
 
-Run this section only if local AI agents are in scope. Local agents are onboarded separately from cloud agents. Runtime protection inspects the user prompt, tool requests before execution, and tool responses after execution, detects prompt injection, and audits or blocks supported agent actions. Discovery of local agents and Shadow AI is covered in [Chapter 9 – Shadow AI and local agents](../chapter-09-shadow-ai-local-agents/README.md).
+Run this section only if local AI agents are in scope. Local agents are onboarded separately from cloud agents. Runtime protection is in **public preview on Windows**; available inspection points and blocking capabilities depend on the agent, agent mode, version, and inspection method. Discovery support doesn't imply runtime-protection support. Discovery of local agents and Shadow AI is covered in [Chapter 9 – Shadow AI and local agents](../chapter-09-shadow-ai-local-agents/README.md).
 
 Prerequisites on each test device:
+- The organization has a Microsoft Defender for Endpoint Plan 2, Microsoft 365 E5, Microsoft Agent 365, or Microsoft 365 E7 license. Intune deployment also requires an applicable Intune subscription.
 - The device is onboarded to Defender for Endpoint, and Microsoft Defender Antivirus is running in active mode with real-time protection enabled.
 - The device runs a supported version of Windows, and Microsoft Defender Antivirus has the latest platform, engine, and security intelligence updates.
-- One or more supported local AI agents are installed for the runtime protection approach you plan to enable.
-- During public preview, the test device receives Microsoft Defender platform and engine updates from the **Beta Channel**.
+- The installed agent, agent mode, version, and chosen inspection method match the [runtime-protection support matrix](https://learn.microsoft.com/defender-endpoint/ai-agent-support-matrix#ai-agent-runtime-protection-support). Record this combination for the test; don't use the discovery tables as the protection support list.
 
 Two runtime protection methods are available, each with the modes `Disabled`, `Audit`, and `Block`:
-- `AiAgentProtection`: agent-native event inspection, for agents that expose vendor-supported agent event interfaces (such as Claude Code, Codex CLI, and GitHub Copilot CLI).
+- `AiAgentProtection`: agent-native event inspection, for supported agents that expose vendor-supported event interfaces, such as Claude Code and GitHub Copilot CLI. Use the matrix for the current supported combinations.
 - `AiAgentNetworkInspection`: network inspection, for agents that don't expose vendor-supported agent event interfaces. Network inspection doesn't support agents that use certificate pinning or HTTP/3.
 
 Microsoft recommends a phased rollout: **Test** in audit mode on a small set of devices, **Review** alerts for one to two weeks, **Deploy** in audit mode to more device groups, then **Enforce** with block mode.
 
+Agree the inspection method and mode for each PoC pass, and the device-level prompt evidence setting below. Begin in audit mode. If an optional blocking pass is selected, have the setup administrator prepare the approved mode before that pass; don't change production-device policies for a demonstration.
+
 ### Turn on runtime protection on a single test device
-Performed in an elevated PowerShell session (**Run as administrator**) on the test device.
+Performed by **local administrator** in an elevated PowerShell session (**Run as administrator**) on the test device.
 1. Verify that `AntivirusSignatureVersion` is `1.451.224.0` or later:
 
    ```powershell
    Get-MpComputerStatus | Select-Object AntivirusSignatureVersion
    ```
 
-2. Enable the method or methods you need in audit mode:
+2. Run only the command or commands for the supported inspection methods selected for the test. Enable either method or both; both aren't required. Start in audit mode:
 
    ```powershell
    Set-MpPreference -AiAgentProtection Audit
@@ -277,8 +279,44 @@ Performed in an elevated PowerShell session (**Run as administrator**) on the te
 
 4. Close the PowerShell window and any terminal windows used to run agents. Then open a new terminal window before starting the agent.
 
+For an approved blocking pass on this test device, run the selected inspection command with `Block` instead of `Audit`, then repeat the settings check and reopen sessions. Use the managed policy instead if it controls the effective value.
+
 **Check result**
-- `Get-MpPreference` returns `Audit` for each method you enabled.
+- `Get-MpPreference` returns `Audit` (`2`) for each method selected for the audit pass. For both settings, numerical values are `0` = `Disabled`, `1` = `Block`, and `2` = `Audit`; don't interpret `1` as audit mode.
+- Record any managed configuration source. Managed policy takes precedence over local PowerShell preferences; verify effective settings instead of assuming a successful command changed the policy.
+
+### Configure device prompt evidence collection
+**Documentation:** [Configure prompt evidence collection](https://learn.microsoft.com/defender-endpoint/configure-ai-agent-runtime-protection#configure-prompt-evidence-collection) · [Prompt evidence collection and privacy](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview#prompt-evidence-collection)
+
+Performed by **local administrator** for a local preference, or the **policy administrator** for managed devices.
+
+Device-level `PromptEvidenceCollection` is separate from the cloud-agent prompt evidence toggle in [Prepare real-time protection rules](#prepare-real-time-protection-rules). When enabled, prompt data and tool calls, including arguments, are sent to the cloud **in their original form, without redaction** and can appear in alerts. Agree the setting against the organization's data-handling requirements and use synthetic test content only.
+
+1. Verify the October 2026 Defender Antivirus platform and engine updates or later: platform version family `4.18.26100.x` and engine version family `1.1.26100.x`.
+
+   ```powershell
+   Get-MpComputerStatus | Select-Object AMProductVersion, AMEngineVersion
+   ```
+
+2. Set the agreed value through managed policy or, for a local preference, run **one** of these commands in elevated PowerShell:
+
+   ```powershell
+   Set-MpPreference -PromptEvidenceCollection $true
+   ```
+
+   ```powershell
+   Set-MpPreference -PromptEvidenceCollection $false
+   ```
+
+3. Record the device settings and, for managed devices, their effective values and policy sources:
+
+   ```powershell
+   Get-MpPreference | Select-Object AiAgentProtection, AiAgentNetworkInspection, PromptEvidenceCollection
+   ```
+
+**Check result**
+- Collection is explicitly configured as agreed. Don't assume a default: Microsoft documents a staged default change, and explicit settings take precedence.
+- Disabling collection doesn't disable runtime protection, but limits detections that depend on the content sent to the cloud. Record this limitation with the test result.
 
 ### Deploy runtime protection with a policy
 Performed by an account with **permission to manage endpoint security policies** (Defender portal) or an Intune role such as **Policy and Profile Manager** (Intune).
@@ -286,19 +324,28 @@ Performed by an account with **permission to manage endpoint security policies**
 From the Defender portal:
 1. On the **Windows policies** tab of the **Endpoint security policies** page (`https://security.microsoft.com/policy-inventory?osPlatform=Windows`), select **Create new policy**.
 2. For **Select platform**, select **Windows**. For **Select template**, select **Microsoft Defender AI agent runtime protection**.
-3. On the **Configuration settings** page, set **Ai Agent Protection** to **Audit**.
+3. On the **Configuration settings** page, configure the selected settings using the table below.
 4. Complete the wizard and assign the policy to a test device group. For devices managed through Defender for Endpoint security settings management that aren't enrolled in Intune, assign the policy to Microsoft Entra device groups.
 
 From Intune:
 1. In the Intune admin center at `https://intune.microsoft.com`, on the **Endpoint security | Overview** page, go to **Manage** > **Antivirus** and select **Create policy**.
 2. For **Platform**, select **Windows**. For **Profile**, select **Microsoft Defender AI agent runtime protection**.
-3. On the **Configuration settings** page, set **Ai Agent Protection** to **Audit**.
+3. On the **Configuration settings** page, configure the selected settings using the table below.
 4. Complete the wizard, assign the policy to a test device group, and create the policy.
 
-The **Microsoft Defender AI agent runtime protection** profile and template configure agent-native event inspection. To deploy network inspection with Intune, use a PowerShell platform script that runs `Set-MpPreference -AiAgentNetworkInspection Audit`, with **Run this script using the logged on credentials** set to **No**.
+Both the Intune profile and Defender template expose these settings; a separate network-inspection platform script isn't required:
+
+| Setting | PoC configuration |
+|---|---|
+| **Ai Agent Protection** (`AiAgentProtection`) | **Audit** for supported agent-native event inspection; leave disabled if not selected |
+| **Ai Agent Network Inspection** (`AiAgentNetworkInspection`) | **Audit** for supported network inspection, independently of agent-native inspection; leave disabled if not selected |
+| **Prompt Evidence Collection** (`PromptEvidenceCollection`) | Explicitly enable or disable as agreed in [device prompt evidence collection](#configure-device-prompt-evidence-collection); enabled collection sends original, unredacted content |
+
+Use **Block** for the selected inspection method only when the approved blocking pass is ready. Close agent and terminal sessions and open a new terminal after the policy applies.
 
 **Check result**
-- In the Defender portal, open the device page, select the **Configuration management** tab, select **Effective settings**, find **Ai Agent Protection**, and confirm its effective value and configuration source.
+- In the Defender portal, open the device page, select the **Configuration management** tab, select **Effective settings**, and confirm the effective values and configuration sources for agent protection, network inspection, and prompt evidence collection.
+- Record the device, supported agent/mode/version, selected inspection methods, effective protection modes, and agreed collection setting before [8.6](README.md#86-test-local-runtime-protection-optional).
 
 ---
 
@@ -399,6 +446,7 @@ Before testing, the PoC team replaces every `<to be added>` prompt with an appro
 - [Transition agent security capabilities to Agent 365](https://learn.microsoft.com/defender-xdr/security-for-ai/transition-agent-security-to-agent-365)
 - [Publish agents to Microsoft Copilot and Microsoft Teams](https://learn.microsoft.com/azure/foundry/agents/how-to/publish-copilot)
 - [AI agent runtime protection with Microsoft Defender for Endpoint](https://learn.microsoft.com/defender-endpoint/ai-agent-runtime-protection-overview)
+- [AI agent runtime protection support matrix](https://learn.microsoft.com/defender-endpoint/ai-agent-support-matrix#ai-agent-runtime-protection-support)
 - [AI agent runtime protection demonstration](https://learn.microsoft.com/defender-endpoint/defender-endpoint-demonstration-ai-agent-runtime-protection)
 - [Create custom detection rules](https://learn.microsoft.com/defender-xdr/custom-detection-rules)
 - [Agent Registry](https://learn.microsoft.com/microsoft-365/admin/manage/agent-registry)
